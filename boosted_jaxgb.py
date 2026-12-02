@@ -232,15 +232,33 @@ class JaxGBFull(JaxGB):
         k_s = k.T  # (nsrc, 3)
 
         # --- geometry of the photon path: n_ij and betas, shapes (6, 3, n) ---
+        # r_i = self.position[LINK_RECEIVER]
+        # if self.retarded:
+        #     r_j = jnp.asarray(self.position_emit)  # emitter at emission
+        # else:
+        #     r_j = self.position[LINK_EMITTER]  # instantaneous emitter position
+        # n = r_i - r_j
+        # n = n / jnp.linalg.norm(n, axis=1, keepdims=True)  # n_ij
+        # beta = jnp.asarray(self.velocity)  # (3, 3, n), beta_I = v_I / c
+        # beta_i, beta_j = beta[LINK_RECEIVER], beta[LINK_EMITTER]
         r_i = self.position[LINK_RECEIVER]
+        r_j = self.position[LINK_EMITTER]
+
+        m = r_i - r_j
+        m = m / jnp.linalg.norm(m, axis=1, keepdims=True)
+
+        beta = jnp.asarray(self.velocity)
+        beta_j = beta[LINK_EMITTER]
+        beta_i = beta[LINK_RECEIVER]
+
         if self.retarded:
-            r_j = jnp.asarray(self.position_emit)  # emitter at emission
+            n = m + beta_j - (
+                jnp.sum(m * beta_j, axis=1, keepdims=True) * m
+            )
+            n = n / jnp.linalg.norm(n, axis=1, keepdims=True)
         else:
-            r_j = self.position[LINK_EMITTER]  # instantaneous emitter position
-        n = r_i - r_j
-        n = n / jnp.linalg.norm(n, axis=1, keepdims=True)  # n_ij
-        beta = jnp.asarray(self.velocity)  # (3, 3, n), beta_I = v_I / c
-        beta_i, beta_j = beta[LINK_RECEIVER], beta[LINK_EMITTER]
+            n = m
+        
         delta_beta = beta_i - beta_j
         a = delta_beta - n * jnp.sum(n * delta_beta, axis=1, keepdims=True)
 
@@ -301,7 +319,9 @@ class JaxGBFull(JaxGB):
         if "defl" in terms:  # -S [zeta(n, a) + C k.a]
             g -= s_fac * (zeta(a) + c_p * dot_k(a))
         if "sc" in terms:  # zeta(n, beta_i) - zeta(n, beta_j) e^{-i Delta_Phi}
-            g += zeta(beta_i) - zeta(beta_j) * e_tx
+            # the following two lines are equivalent
+            # g += zeta(beta_i) - zeta(beta_j) * e_tx
+            g += zeta(delta_beta) - zeta(beta_j) * s
 
         self._phase_rx = phase_rx  # kept for tests: gs * exp(1j * phase_rx) = G / e^{-i Phi_2}
         return e_rx * g  # (nsrc, 6, n)
