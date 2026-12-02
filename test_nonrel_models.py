@@ -35,7 +35,7 @@ print(f"Available devices: {jax.devices()}")
 T_OBS_DAYS  = 365.0
 TMAX        = T_OBS_DAYS * 24 * 3600
 N_FREQ_BINS = 128
-T0          = 0.0
+T0          = 3600.
 DF          = 1.0 / TMAX
 
 print(f"Observation time: {T_OBS_DAYS:.1f} days ({TMAX:.2e} seconds)")
@@ -72,7 +72,7 @@ orbits_v0 = InterpolatedOrbits(t_orb, x_orb,
 
 print("\nCreating models...")
 nonrel_nominal_orbit_old = JaxGB(orbits=orbits_v0, t_obs=TMAX, t0=T0, n=N_FREQ_BINS)
-nonrel_nominal_orbit = JaxGBFull(orbits=orbits_v0, t_obs=TMAX, t0=T0, n=N_FREQ_BINS, old_implementation=True)
+nonrel_nominal_orbit = JaxGBFull(orbits=orbits_v0, t_obs=TMAX, t0=T0, n=N_FREQ_BINS, old_implementation=False)#, terms=['stat'])#, "red", "pa1", "pa2", "defl", "sc"))
 
 print(f"  Old model (JaxGB):      {type(nonrel_nominal_orbit_old).__name__}")
 print(f"  New model (JaxGBFull):  {type(nonrel_nominal_orbit).__name__}")

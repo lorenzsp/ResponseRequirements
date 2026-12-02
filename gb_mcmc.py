@@ -71,12 +71,15 @@ print(f"Number of realizations: {realizations}")
 orbits = InterpolatedOrbits(t_orb, x_orb,
                             spacecraft_velocities=v_orb,
                             ltts=ltts_median,
-                            interp_order=3)
+                            interp_order=3
+                            , ext="extrapolate")
 
 orbits_v0 = InterpolatedOrbits(t_orb, x_orb,
                             spacecraft_velocities=v_orb*0.0,
                             ltts=ltts_median,
-                            interp_order=3)
+                            interp_order=3
+                            , ext="extrapolate"
+                            )
 
 i = 0
 perturbed_orbits = InterpolatedOrbits(
@@ -85,6 +88,7 @@ perturbed_orbits = InterpolatedOrbits(
                 spacecraft_velocities=v_orb_dataset[i],
                 ltts=ltts_dataset[i],
                 interp_order=3,
+                ext="extrapolate"
             )
 
 # non relativistic model
