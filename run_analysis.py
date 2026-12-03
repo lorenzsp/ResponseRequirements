@@ -67,8 +67,6 @@ parser.add_argument('--run_flag', type=str, default='static',
                     help="Orbit type to use.")
 parser.add_argument('--time_eval', type=float, default=0.0,
                     help="Evaluation epoch (days); relevant for evolving runs.")
-parser.add_argument('--boost_flag', type=int, default=1, choices=[0, 1],
-                    help="Whether to include the velocity boost in the response computation (1) or not (0).")
 parser.add_argument('--quick_run', action='store_true',
                     help="If set, run a quick test with N=100 perturbations.")
 parser.add_argument('--batch_size', type=int, default=250,
@@ -79,9 +77,8 @@ args = parser.parse_args()
 
 run_flag = args.run_flag
 array_ltts = np.asarray([args.time_eval * 86400])
-boost_flag = float(args.boost_flag)
 batch_size = args.batch_size
-print(f"run_flag: {run_flag}  |  time_eval: {args.time_eval} days  |  boost_flag: {boost_flag}  |  batch_size: {batch_size}")
+print(f"run_flag: {run_flag}  |  time_eval: {args.time_eval} days  |  batch_size: {batch_size}")
 
 # ---------------------------------------------------------------------------
 # Orbit setup
@@ -166,6 +163,31 @@ A_B = 4 * np.einsum("ijklm,ijklr,ijkrm->ijkm", np.conj(strain2x_check_v0), inv_c
 B_B = 4 * np.einsum("ijklm,ijklr,ijkrm->ijkm", np.conj(strain2x_nominal), inv_cov_AET, strain2x_nominal).real
 mismatch_boost = np.abs(1 - A_B / (B_B * A_A) ** 0.5)
 
+# --- Error metrics for boost vs. non-boosted response --------------------
+# Same metrics as the orbit-perturbation errors, but comparing the boosted
+# nominal response against the stationary (v=0) response.  Shapes: (1, F, P, 3, 2).
+denom_boost = np.sqrt(
+    np.abs(strain2x_check_v0 * np.conj(strain2x_check_v0))
+    * np.abs(strain2x_nominal * np.conj(strain2x_nominal))
+)
+mask_boost = denom_boost > 0.0
+
+boost_abs_error = np.zeros_like(strain2x_nominal, dtype=float)
+boost_abs_error[mask_boost] = np.abs(
+    1 - np.abs(strain2x_nominal) / np.abs(strain2x_check_v0)
+)[mask_boost]
+
+boost_avg_rel_amp_error = np.zeros_like(strain2x_nominal, dtype=float)
+boost_avg_rel_amp_error[mask_boost] = (
+    np.abs(np.abs(strain2x_nominal) - np.abs(strain2x_check_v0))
+    / np.average(np.abs(strain2x_nominal), axis=2)[:, :, np.newaxis, :, :]
+)[mask_boost]
+
+boost_angle_error = np.zeros_like(strain2x_nominal, dtype=float)
+boost_angle_error[mask_boost] = np.abs(
+    np.angle(strain2x_nominal) - np.angle(strain2x_check_v0)
+)[mask_boost]
+
 # ---------------------------------------------------------------------------
 # Perturbation parameters (one case; extend the list to run multiple)
 # ---------------------------------------------------------------------------
@@ -209,7 +231,7 @@ for output_dir, params in zip(output_dirs, perturbation_params):
         name_suffix = f"/arm{params['armlength_error']}_rot{params['rotation_error']}_trans{params['translation_error']}"
     else:
         name_suffix = ''
-    output_dir += run_flag + name_suffix + "_boost" + str(boost_flag) + "/"
+    output_dir += run_flag + name_suffix + "/"
     print("=" * 60)
     print(f"Perturbation params : {params}")
     print(f"Output directory    : {output_dir}")
@@ -277,7 +299,7 @@ for output_dir, params in zip(output_dirs, perturbation_params):
         strain2x_batch = compute_strain2x(
             f, betas, lambs,
             batch_ltt, batch_pos,
-            velocities=batch_vel * boost_flag,
+            velocities=batch_vel,
         )
 
         # --- Mismatch metric (Eq. 10, main.tex) ----------------------------
@@ -368,6 +390,9 @@ for output_dir, params in zip(output_dirs, perturbation_params):
         nom.create_dataset("strain2x_real",  data=np.real(strain2x_nominal))
         nom.create_dataset("strain2x_imag",  data=np.imag(strain2x_nominal))
         nom.create_dataset("mismatch_boost", data=mismatch_boost)
+        nom.create_dataset("boost_abs_error",         data=boost_abs_error)
+        nom.create_dataset("boost_angle_error",       data=boost_angle_error)
+        nom.create_dataset("boost_avg_rel_amp_error", data=boost_avg_rel_amp_error)
         barycenter_nom = np.mean(positions, axis=1)
         sc1_sc2_nom = positions[:, 0] - positions[:, 1]
         sc2_sc3_nom = positions[:, 1] - positions[:, 2]
