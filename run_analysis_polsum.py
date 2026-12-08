@@ -1,6 +1,10 @@
 """
 Compute-only script: perturbation analysis for the SEGWO response.
 
+Variant of run_analysis.py where the mismatch metric sums over the
+polarization axis (last axis of strain2x, size 2), so mismatch has shape
+(N, F, P) instead of (N, F, P, 2).
+
 Loads or generates orbits, draws N perturbed realisations, computes the
 strain-to-TDI mixing matrix and its errors, then saves everything to an
 HDF5 file.  No figures are produced here; run plot_analysis.py afterwards.
@@ -24,11 +28,11 @@ composed with the TDI link-to-AET mixing matrix.
 
 Usage
 -----
-    python run_analysis.py --run_flag static
-    python run_analysis.py --run_flag static --batch_size 50
-    python run_analysis.py --run_flag evolving --time_eval 15
-    python run_analysis.py --run_flag periodic_dev --time_eval 0
-    python run_analysis.py --run_flag static --quick_run   # N=100, batch_size=100
+    python run_analysis_polsum.py --run_flag static
+    python run_analysis_polsum.py --run_flag static --batch_size 50
+    python run_analysis_polsum.py --run_flag evolving --time_eval 15
+    python run_analysis_polsum.py --run_flag periodic_dev --time_eval 0
+    python run_analysis_polsum.py --run_flag static --quick_run   # N=100, batch_size=100
 """
 
 import argparse
@@ -61,7 +65,7 @@ f = np.unique(np.sort(f))
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
-parser = argparse.ArgumentParser(description="SEGWO Analysis — Compute Only")
+parser = argparse.ArgumentParser(description="SEGWO Analysis — Compute Only (polarization-summed mismatch)")
 parser.add_argument('--run_flag', type=str, default='static',
                     choices=['static', 'periodic_dev', 'evolving'],
                     help="Orbit type to use.")
@@ -157,11 +161,12 @@ print("Relative difference in response from boosted:",
       rel_diff_resp[~np.isnan(rel_diff_resp)].max(), rel_diff_resp[~np.isnan(rel_diff_resp)].mean())
 
 # Mismatch between boosted and non-boosted nominal response (Eq. 10, main.tex)
-# Inner product: <a|b> = 4 Re  a* C⁻¹ b   (summed over TDI channels)
-A_A = 4 * np.einsum("ijklm,ijklr,ijkrm->ijkm", np.conj(strain2x_check_v0), inv_cov_AET, strain2x_check_v0).real
-A_B = 4 * np.einsum("ijklm,ijklr,ijkrm->ijkm", np.conj(strain2x_check_v0), inv_cov_AET, strain2x_nominal).real
-B_B = 4 * np.einsum("ijklm,ijklr,ijkrm->ijkm", np.conj(strain2x_nominal), inv_cov_AET, strain2x_nominal).real
-mismatch_boost = np.abs(1 - A_B / (B_B * A_A) ** 0.5)
+# Inner product: <a|b> = 4 Re  a* C⁻¹ b   (summed over TDI channels AND polarizations)
+# Output shape: (1, F, P) — polarization axis summed over
+A_A = 4 * np.einsum("ijklm,ijklr,ijkrm->ijk", np.conj(strain2x_check_v0), inv_cov_AET, strain2x_check_v0).real
+A_B = 4 * np.einsum("ijklm,ijklr,ijkrm->ijk", np.conj(strain2x_check_v0), inv_cov_AET, strain2x_nominal).real
+B_B = 4 * np.einsum("ijklm,ijklr,ijkrm->ijk", np.conj(strain2x_nominal), inv_cov_AET, strain2x_nominal).real
+mismatch_boost = np.abs(1 - A_B / (B_B * A_A) ** 0.5)  # (1, F, P)
 
 # --- Error metrics for boost vs. non-boosted response --------------------
 # Same metrics as the orbit-perturbation errors, but comparing the boosted
@@ -219,9 +224,9 @@ perturbation_params = [
 if run_flag == 'evolving':
     perturbation_params = perturbation_params[:1]
     std_time   = f"{array_ltts[0] / 86400}days_"
-    output_dirs = [f"segwo_results/{std_time}"]
+    output_dirs = [f"segwo_results_polsum/{std_time}"]
 else:
-    output_dirs = ["segwo_results/", "segwo_results/", "segwo_results/", "segwo_results/"]
+    output_dirs = ["segwo_results_polsum/", "segwo_results_polsum/", "segwo_results_polsum/", "segwo_results_polsum/"]
 
 # ---------------------------------------------------------------------------
 # Main loop over perturbation cases
@@ -244,11 +249,12 @@ for output_dir, params in zip(output_dirs, perturbation_params):
     perturbed_velocities = np.zeros((N, 3, 3))
 
     # --- Storage for batched error metrics ---------------------------------
-    # mismatch has shape (N, F, P, 2) — the TDI-channel axis (size 3) is summed
-    # over in the einsum, so it is absent from the mismatch array.
+    # mismatch has shape (N, F, P) — the TDI-channel axis (size 3) AND the
+    # polarization axis (size 2) are both summed over in the einsum, so neither
+    # is present in the mismatch array.
     # The max-based error metrics have shape (F, P, 3, 2) — we keep a running max.
     n_freq, n_pix = strain2x_nominal.shape[1], strain2x_nominal.shape[2]
-    mismatch_all = np.zeros((N, n_freq, n_pix, 2))  # (N, F, P, 2)
+    mismatch_all = np.zeros((N, n_freq, n_pix))  # (N, F, P)
     # Running max over perturbations for the three error metrics
     strain2x_angle_error_max = None  # (F, P, 3, 2)
     strain2x_abs_error_max   = None  # (F, P, 3, 2)
@@ -305,11 +311,12 @@ for output_dir, params in zip(output_dirs, perturbation_params):
         # --- Mismatch metric (Eq. 10, main.tex) ----------------------------
         # <a|b> = 4 Re  a* C⁻¹ b   — computed per perturbation
         # A_A = <pert|pert>, A_B = <pert|nom>, B_B = <nom|nom>  (B_B is constant)
-        A_A_b = 4 * np.einsum("ijklm,ijklr,ijkrm->ijkm",
+        # Polarization axis (m) is summed over: output shape (b, F, P)
+        A_A_b = 4 * np.einsum("ijklm,ijklr,ijkrm->ijk",
                               np.conj(strain2x_batch), inv_cov_AET, strain2x_batch).real
-        A_B_b = 4 * np.einsum("ijklm,ijklr,ijkrm->ijkm",
+        A_B_b = 4 * np.einsum("ijklm,ijklr,ijkrm->ijk",
                               np.conj(strain2x_batch), inv_cov_AET, strain2x_nominal).real
-        mismatch_b = np.abs(1 - A_B_b / (B_B * A_A_b) ** 0.5)  # (b, F, P, 2)
+        mismatch_b = np.abs(1 - A_B_b / (B_B * A_A_b) ** 0.5)  # (b, F, P)
         mismatch_all[i_start:i_end] = mismatch_b
 
         # --- Amplitude and phase error metrics ------------------------------
@@ -326,7 +333,7 @@ for output_dir, params in zip(output_dirs, perturbation_params):
         avg_rel_amp_b = np.zeros_like(strain2x_batch, dtype=float)
         avg_rel_amp_b[mask] += (
             np.abs(np.abs(strain2x_batch) - np.abs(strain2x_nominal))
-            / (np.average(np.abs(strain2x_batch), axis=2)[:, :, np.newaxis, :, :])
+            / (np.average(np.abs(strain2x_nominal), axis=2)[:, :, np.newaxis, :, :])
         )[mask]
 
         phase_diff_b = np.zeros_like(strain2x_batch, dtype=float)
@@ -364,7 +371,7 @@ for output_dir, params in zip(output_dirs, perturbation_params):
     strain2x_angle_error       = strain2x_angle_error_max       # (F, P, 3, 2)
     strain2x_abs_error         = strain2x_abs_error_max         # (F, P, 3, 2)
     strain2x_avg_rel_amp_error = strain2x_avg_rel_amp_error_max # (F, P, 3, 2)
-    mismatch                   = mismatch_all                  # (N, F, P, 2)
+    mismatch                   = mismatch_all                  # (N, F, P)
 
     # --- Save to HDF5 (identical structure to non-batched version) ---------
     hdf5_path = os.path.join(output_dir, "results.h5")
@@ -430,11 +437,11 @@ for output_dir, params in zip(output_dirs, perturbation_params):
 
     # --- Diagnostic plot: mismatch due to velocity boost -------------------
     plt.figure(figsize=(12, 5))
-    plt.contourf(np.arange(npix), f, np.log10(mismatch_boost[0, :, :, 0]))
+    plt.contourf(np.arange(npix), f, np.log10(mismatch_boost[0, :, :]))
     plt.yscale('log')
-    plt.colorbar(label='log10 Mismatch due to boost hplus')
+    plt.colorbar(label='log10 Mismatch due to boost (pol-summed)')
     plt.xlabel('Sky pixel index')
     plt.ylabel('Frequency (Hz)')
-    plt.title('Mismatch between boosted and non-boosted response')
+    plt.title('Mismatch between boosted and non-boosted response (polarization-summed)')
     plt.savefig(os.path.join(output_dir, "mismatch_boost.png"))
     plt.close()
