@@ -7,6 +7,8 @@ import corner
 import healpy as hp
 import eryn
 
+# sys.path.append(0, str(Path.cwd() / "../data/"))
+
 # Eryn imports for transdimensional MCMC
 from eryn.moves import MHMove, StretchMove
 from eryn.prior import ProbDistContainer, uniform_dist
@@ -104,11 +106,11 @@ rel_perturbed_orbit = JaxGBFull(orbits=perturbed_orbits, t_obs=TMAX, t0=T0, n=N_
 
 output_file = f"data/gb_mismatch_results_{T_OBS_DAYS:.1f}days.h5"
 mismatch = {}
-with h5py.File(output_file, "r") as f:
-    f0_vec = f["f0_vec"][()]
-    for key in f.keys():
-        if key.startswith("mismatch_"):
-            mismatch[key] = f[key][()]
+# with h5py.File(output_file, "r") as f:
+#     f0_vec = f["f0_vec"][()]
+#     for key in f.keys():
+#         if key.startswith("mismatch_"):
+#             mismatch[key] = f[key][()]
 
 nside        = 6
 npix         = hp.nside2npix(nside)
@@ -118,8 +120,8 @@ f0_vec = np.logspace(-4,0.0, num=10)
 
 temp = mismatch["mismatch_nonrel_vs_rel_with_nominal"]
 # Lowest frequency, worst sky location at that frequency
-i_f = 0
-sky_ind = np.argmax(temp, axis=1)[i_f]
+i_f = 5
+sky_ind = 100 # np.argmax(temp, axis=1)[i_f]
 ind = (i_f, sky_ind)
 print(f"Injection: f0_vec[{i_f}] = {f0_vec[i_f]:.4e} Hz, sky_ind = {sky_ind}, mismatch = {temp[i_f, sky_ind]:.6f}")
 
