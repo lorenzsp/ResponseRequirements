@@ -50,7 +50,7 @@ DF = 1.0 / TMAX                         # Frequency resolution (Hz)
 print(f"Observation time: {T_OBS_DAYS:.1f} days ({TMAX:.2e} seconds)")
 print(f"Frequency resolution: {DF:.2e} Hz")
 # ==================== LISA Orbits Setup ====================
-with h5py.File("data/processed_trajectories_latest30days.h5", "r") as ds:
+with h5py.File("data/processed_trajectories.h5", "r") as ds:
     t_orb_dataset   = ds["t_interp"][()]
     x_orb_dataset   = ds["spacecraft_positions"][()]
     v_orb_dataset   = ds["spacecraft_velocities"][()]

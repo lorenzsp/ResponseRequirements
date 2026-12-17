@@ -92,7 +92,7 @@ if run_flag == 'static':
     orbits = StaticConstellation.from_armlengths(2.5e9, 2.5e9, 2.5e9)
 
 if run_flag == 'evolving':
-    H5_PATH = "data/processed_trajectories_latest30days.h5"
+    H5_PATH = "data/processed_trajectories.h5"
 
     with h5py.File(H5_PATH, "r") as ds:
         t_orb_dataset   = ds["t_interp"][()]

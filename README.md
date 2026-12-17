@@ -51,6 +51,54 @@ The SEGWO mismatch in the current runner is summed over polarizations. The ampli
 
 The unified comparison and [MismatchJaxGB.ipynb](MismatchJaxGB.ipynb) are separate calculations with potentially different settings; the latter includes a path that replaces the inverse noise covariance with ones. Check the executed cells and weighting before comparing outputs. Mismatches alone do not establish parameter-estimation biases.
 
+## Reproducing the paper figures
+
+From the repository root:
+
+```bash
+bash make_paper_plots.sh                  # regenerate all paper_plots/*.png
+bash make_paper_plots.sh --skip-compute   # skip the SEGWO computation step
+NB_TIMEOUT=7200 bash make_paper_plots.sh  # per-notebook timeout in seconds (default 3600)
+```
+
+[make_paper_plots.sh](make_paper_plots.sh) executes the notebooks below in order with `jupyter nbconvert --execute --inplace` (kernel working directory = the notebook's own directory, so relative paths resolve correctly). If the SEGWO `results.h5` files are missing it first runs [run_segwo_analysis.sh](run_segwo_analysis.sh); pass `--skip-compute` to assume they exist. At the end it verifies that every figure written with `savefig` has both a `.png` and a `.md` companion in `paper_plots/` and fails otherwise.
+
+| Figure in `paper_plots/` | Produced by |
+| --- | --- |
+| `static_orbit_perturbation_distributions.png` | [segwo_results_polsum/SegwoPlots.ipynb](segwo_results_polsum/SegwoPlots.ipynb) (needs `segwo_results_polsum/static/*/results.h5`) |
+| `evolving_orbit_perturbation_distributions.png` | [segwo_results_polsum/SegwoPlots.ipynb](segwo_results_polsum/SegwoPlots.ipynb) (needs `segwo_results_polsum/30.0days_evolving/results.h5`) |
+| `requirement_amplitude_phase_errors.png` | [segwo_results_polsum/SegwoPlots.ipynb](segwo_results_polsum/SegwoPlots.ipynb) |
+| `mismatch_vs_frequency.png` | [segwo_results_polsum/SegwoPlots.ipynb](segwo_results_polsum/SegwoPlots.ipynb) |
+| `response_evolution.png` | [ResponseEvolutionFigures.ipynb](ResponseEvolutionFigures.ipynb) |
+| `response_timescale.png` | [ResponseEvolutionFigures.ipynb](ResponseEvolutionFigures.ipynb) |
+| `mismatch_and_bias_vs_freq_SNR1000.png` | [MismatchBiasVsFreq.ipynb](MismatchBiasVsFreq.ipynb) |
+| `unified_mismatch_all_computed.png` | [UnifiedMismatchComparison.ipynb](UnifiedMismatchComparison.ipynb) |
+| `response_approximation_single_link.png` | [ResponseApprox.ipynb](ResponseApprox.ipynb) |
+
+Each `.png` has a `.md` companion in `paper_plots/` with the plotted values in tabular form (mean/max or per-parameter values at reference frequencies). The `.md` files are static artifacts kept next to the figures — only [UnifiedMismatchComparison.ipynb](UnifiedMismatchComparison.ipynb) writes its own; the others are generated out of band from the notebooks' HDF5 caches (e.g. `paper_plots/mismatch_bias_vs_freq_SNR1000.h5`, `data/response_evolution_plot.h5`).
+
+The two orbit figures used by the paper (`lisa_orbit.png`, `toy_orbit.png`) are not part of `make_paper_plots.sh`. They are produced as `lisa_orbit_.png` by [SimulationOutput.ipynb](SimulationOutput.ipynb) (repo root) and as `paper_plots/lisa_orbit_.png` / `paper_plots/toy_orbit_.png` by [old_version/PaperPlots.ipynb](old_version/PaperPlots.ipynb); when copying them into the paper, drop the trailing underscore to match the `\includegraphics` names in `main.tex`.
+
+## Relation to the accompanying paper
+
+The accompanying paper (see [Citation](#citation)) is maintained separately at `NewDocs/Papers/ResponseRequirementsPaper/` (`main.tex`). Its `paper_plots/` directory is populated from this repository. Mapping of paper figures to sections and to the code here:
+
+| Paper figure (`main.tex` label) | File in paper's `paper_plots/` | Paper section | Repo source |
+| --- | --- | --- | --- |
+| `fig:static_orbit` | `toy_orbit.png` | §2.1 Toy Model Orbit Uncertainties | `old_version/PaperPlots.ipynb` (`toy_orbit_.png`, `StaticConstellation`) |
+| `fig:static_residuals` | `static_orbit_perturbation_distributions.png` | §2.1 | `segwo_results_polsum/SegwoPlots.ipynb` |
+| `fig:evolving_orbit` | `lisa_orbit.png` | §2.2 Realistic Orbit Uncertainties | `SimulationOutput.ipynb` (`lisa_orbit_.png`) |
+| `fig:evolving_residuals` | `evolving_orbit_perturbation_distributions.png` | §2.2 | `segwo_results_polsum/SegwoPlots.ipynb` |
+| `fig:single_link_response_terms` | `response_approximation_single_link.png` | §2.3 LISA Response | `ResponseApprox.ipynb` |
+| `fig:response_evolution` | `response_evolution.png` | §2.3 | `ResponseEvolutionFigures.ipynb` |
+| `fig:amplitude_phase_errors` | `requirement_amplitude_phase_errors.png` | §3.1 Amplitude and Phase Errors in the Response | `segwo_results_polsum/SegwoPlots.ipynb` |
+| `fig:mismatch_response_model` | `mismatch_vs_frequency.png` | §3.2 Dissecting the Impact of Orbit Uncertainties | `segwo_results_polsum/SegwoPlots.ipynb` |
+| `fig:mismatch_response_vs_gb` | `unified_mismatch_all_computed.png` | §3.3 Galactic Binary Mismodeling vs Orbit Uncertainties | `UnifiedMismatchComparison.ipynb` |
+| `fig:mismatch_bias` | `mismatch_and_bias_vs_freq_SNR1000.png` | §3.4 Parameter Estimation with Velocity Mismodeling | `MismatchBiasVsFreq.ipynb` |
+| `fig:response_time_scale` | `response_timescale.png` | Appendix: Response Timescale | `ResponseEvolutionFigures.ipynb` |
+
+The mismatch metric is defined in §2.4 (Metrics) of the paper; the response model terms in §2.3 correspond to the decomposition explored in [ResponseApprox.ipynb](ResponseApprox.ipynb) and implemented in [segwo_utils.py](segwo_utils.py) / [boosted_jaxgb.py](boosted_jaxgb.py).
+
 ## Current notebooks and scripts
 
 Paths below are relative to the repository root. Notebooks can contain computationally expensive cells, cached results and locally configured output paths; inspect their configuration before running them.
@@ -60,6 +108,7 @@ Paths below are relative to the repository root. Notebooks can contain computati
 | File | Purpose |
 | --- | --- |
 | [run_segwo_analysis.sh](run_segwo_analysis.sh) | Runs the static and 30-day evolving SEGWO analyses. |
+| [make_paper_plots.sh](make_paper_plots.sh) | Executes the figure notebooks in order and regenerates `paper_plots/*.png` (see [Reproducing the paper figures](#reproducing-the-paper-figures)). |
 | [run_analysis_polsum.py](run_analysis_polsum.py) | Computes batched orbit-perturbation and velocity-mismodeling response errors and polarization-summed mismatches; saves HDF5 results. |
 | [segwo_utils.py](segwo_utils.py) | Shared orbit interpolation, perturbation, boosted link-response, TDI response, covariance and error utilities. |
 | [boosted_jaxgb.py](boosted_jaxgb.py) | Implements `JaxGBFull`, a JaxGB-based Galactic-binary response with first-order velocity corrections. |
@@ -68,6 +117,8 @@ Paths below are relative to the repository root. Notebooks can contain computati
 | [ResponseApprox.ipynb](ResponseApprox.ipynb) | Derives and explores the single-link response terms and their approximations, with numerical comparisons. |
 | [ResponseEvolutionFigures.ipynb](ResponseEvolutionFigures.ipynb) | Computes time-frequency response evolution and characteristic timescales and generates figures. |
 | [MismatchJaxGB.ipynb](MismatchJaxGB.ipynb) | Explores Galactic-binary mismatches between velocity-corrected and nonrelativistic models, including orbit comparisons. |
+| [MismatchBiasVsFreq.ipynb](MismatchBiasVsFreq.ipynb) | Sky-pixel mismatch sweep and Fisher-based bias-over-sigma vs frequency at SNR=1000 for a Galactic binary; caches results to `paper_plots/*.h5` and produces the combined mismatch/bias figure. |
+| [SimulationOutput.ipynb](SimulationOutput.ipynb) | Loads the Monte Carlo trajectory realizations, computes perturbation residuals and orientation statistics, and plots the realistic orbit figure. |
 | [UnifiedMismatchComparison.ipynb](UnifiedMismatchComparison.ipynb) | Computes and compares SEGWO response-only and JaxGB Galactic-binary mismatches for velocity and orbit deviations. |
 | [segwo_results_polsum/SegwoPlots.ipynb](segwo_results_polsum/SegwoPlots.ipynb) | Loads polarization-summed SEGWO results and plots orbit residuals, response errors and mismatches. |
 
