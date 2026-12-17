@@ -50,23 +50,31 @@ DF = 1.0 / TMAX                         # Frequency resolution (Hz)
 print(f"Observation time: {T_OBS_DAYS:.1f} days ({TMAX:.2e} seconds)")
 print(f"Frequency resolution: {DF:.2e} Hz")
 # ==================== LISA Orbits Setup ====================
-with h5py.File("data/processed_trajectories.h5", "r") as ds:
+with h5py.File("data/processed_trajectories_latest30days.h5", "r") as ds:
     t_orb_dataset   = ds["t_interp"][()]
     x_orb_dataset   = ds["spacecraft_positions"][()]
     v_orb_dataset   = ds["spacecraft_velocities"][()]
     ltts_dataset    = ds['owlt_12_23_31_13_32_21'][()]
-    
+
+    # nominal
+    x_nom    = ds["nominal_spacecraft_positions"][()]        # (T, 3, 3)
+    v_nom    = ds["nominal_spacecraft_velocities"][()]      # (T, 3, 3)
+    ltts_nom = ds["nominal_owlt_12_23_31_13_32_21"][()]     # (T, 6)
+
     mask_time = t_orb_dataset < TMAX*1.1
     t_orb_dataset = t_orb_dataset[mask_time]
     x_orb_dataset = x_orb_dataset[:, mask_time, :]
     v_orb_dataset = v_orb_dataset[:, mask_time, :]
     ltts_dataset = ltts_dataset[:, mask_time]
+    x_nom        = x_nom[mask_time]
+    v_nom        = v_nom[mask_time]
+    ltts_nom     = ltts_nom[mask_time]
 
 
 t_orb        = t_orb_dataset
-x_orb        = np.median(x_orb_dataset, axis=0)
-v_orb        = np.median(v_orb_dataset, axis=0)
-ltts_median  = np.median(ltts_dataset,  axis=0)
+x_orb        = x_nom
+v_orb        = v_nom
+ltts_median  = ltts_nom
 realizations = x_orb_dataset.shape[0]
 N            = realizations
 print(f"Number of realizations: {realizations}")

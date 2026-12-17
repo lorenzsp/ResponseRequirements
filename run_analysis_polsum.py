@@ -92,17 +92,24 @@ if run_flag == 'static':
     orbits = StaticConstellation.from_armlengths(2.5e9, 2.5e9, 2.5e9)
 
 if run_flag == 'evolving':
+    H5_PATH = "data/processed_trajectories_latest30days.h5"
 
-    with h5py.File("data/processed_trajectories.h5", "r") as ds:
+    with h5py.File(H5_PATH, "r") as ds:
         t_orb_dataset   = ds["t_interp"][()]
         x_orb_dataset   = ds["spacecraft_positions"][()]
         v_orb_dataset   = ds["spacecraft_velocities"][()]
         ltts_dataset    = ds['owlt_12_23_31_13_32_21'][()]
 
+        # nominal 
+        x_nom    = ds["nominal_spacecraft_positions"][()]        # (T, 3, 3)
+        v_nom    = ds["nominal_spacecraft_velocities"][()]      # (T, 3, 3)
+        ltts_nom = ds["nominal_owlt_12_23_31_13_32_21"][()]      # (T, 6)
+
     t_orb        = t_orb_dataset
-    x_orb        = np.median(x_orb_dataset, axis=0)
-    v_orb        = np.median(v_orb_dataset, axis=0)
-    ltts_median  = np.median(ltts_dataset,  axis=0)
+    x_orb        = x_nom
+    v_orb        = v_nom
+    ltts_median  = ltts_nom
+
     realizations = x_orb_dataset.shape[0]
     N            = 1000
     print(f"Number of realizations available: {realizations}")
