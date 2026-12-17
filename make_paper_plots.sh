@@ -14,15 +14,19 @@
 # (checked at the end of this script).
 #
 # Usage:
+#   conda activate resp                   # use the environment with the dependencies
 #   bash make_paper_plots.sh              # run everything
 #   bash make_paper_plots.sh --skip-compute   # skip step 0 even if results are missing
 #   NB_TIMEOUT=7200 bash make_paper_plots.sh  # per-notebook timeout in seconds (default 3600)
+#   PY=/path/to/env/bin/python bash make_paper_plots.sh   # override the Python env explicitly
+#
+# The script runs notebooks with the *active* Python environment (resolved from
+# PATH, overridable via $PY), so activate the conda env first, e.g. `conda activate resp`.
 
 set -euo pipefail
 
 REPO="/Users/lorenzo.speri/GitHub/ResponseRequirements"
-PY="${PY:-/opt/miniconda3/bin/python}"
-JUPYTER="${JUPYTER:-/opt/miniconda3/bin/jupyter}"
+PY="${PY:-$(command -v python || command -v python3)}"
 NB_TIMEOUT="${NB_TIMEOUT:-3600}"
 SKIP_COMPUTE=0
 for arg in "$@"; do
@@ -34,14 +38,29 @@ done
 cd "$REPO"
 mkdir -p paper_plots
 
+# ── Preflight: the active environment must have the dependencies ──────────
+echo "Using Python: $PY"
+"$PY" -c 'import sys; print("  env:", sys.executable)'
+"$PY" - <<'PYCHECK'
+import importlib.util, sys
+mods = ["numpy", "matplotlib", "h5py", "healpy", "corner", "eryn",
+        "lisaorbits", "lisaconstants", "pytdi", "segwo", "jax", "jaxgb",
+        "scipy", "tqdm", "nbconvert", "nbclient"]
+missing = [m for m in mods if importlib.util.find_spec(m) is None]
+if missing:
+    sys.exit(f"Missing modules in the active environment: {missing}. "
+             "Activate the right conda env (e.g. `conda activate resp`) or set PY=/path/to/python.")
+print("  all required modules present")
+PYCHECK
+
 run_nb() {
-    # Execute a notebook in place. nbconvert runs the kernel with cwd = the
-    # notebook's own directory, so relative paths (../paper_plots, ../data)
-    # inside the notebooks resolve correctly.
+    # Execute a notebook in place via the active environment's nbconvert.
+    # nbconvert runs the kernel with cwd = the notebook's own directory, so
+    # relative paths (../paper_plots, ../data) inside the notebooks resolve.
     local nb="$1"
     echo "=============================================================="
     echo "Executing: $nb"
-    "$JUPYTER" nbconvert --to notebook --execute --inplace \
+    "$PY" -m nbconvert --to notebook --execute --inplace \
         --ExecutePreprocessor.timeout="$NB_TIMEOUT" "$nb"
 }
 
@@ -62,14 +81,14 @@ run_nb "segwo_results_polsum/SegwoPlots.ipynb"
 # ── Step 2: response evolution + timescale ─────────────────────────────────
 run_nb "ResponseEvolutionFigures.ipynb"
 
-# ── Step 3: mismatch & bias vs frequency (SNR=1000) ───────────────────────
-run_nb "MismatchBiasVsFreq.ipynb"
-
-# ── Step 4: unified mismatch comparison ────────────────────────────────────
+# ── Step 3: unified mismatch comparison ────────────────────────────────────
 run_nb "UnifiedMismatchComparison.ipynb"
 
-# ── Step 5: single-link response approximation ─────────────────────────────
+# ── Step 4: single-link response approximation ─────────────────────────────
 run_nb "ResponseApprox.ipynb"
+
+# ── Step 5: mismatch & bias vs frequency (SNR=1000) ───────────────────────
+run_nb "MismatchBiasVsFreq.ipynb"
 
 
 # ── Final check: every savefig paper plot has a .png and a .md companion ──

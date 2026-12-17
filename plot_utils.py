@@ -9,7 +9,6 @@ saved HDF5 data without repeating expensive computations.
 import os
 import numpy as np
 import matplotlib.pyplot as plt
-plt.rcParams['text.usetex'] = False
 import healpy as hp
 from matplotlib.colors import LogNorm
 
@@ -433,3 +432,30 @@ def plot_mismatch(f, npix, mismatch, output_file, figsize=(6, 4), pols=('h+', 'h
         os.makedirs(outdir, exist_ok=True)
     plt.savefig(output_file, dpi=300)
     plt.close()
+
+
+def write_figure_md(png_path, title, tables):
+    """
+    Write a markdown companion next to a paper figure, with the exact values
+    shown in the plot, so the paper can quote numbers directly.
+
+    Args:
+        png_path: path of the .png figure just saved (the .md gets the same stem).
+        title:    heading line for the markdown file.
+        tables:   list of (caption, header, rows) tuples, where header is a list
+                  of column names and rows is a list of row lists (pre-formatted
+                  values are fine — pass strings or numbers).
+    """
+    md_path = os.path.splitext(png_path)[0] + ".md"
+    lines = [f"# {title}", ""]
+    for caption, header, rows in tables:
+        if caption:
+            lines += [caption, ""]
+        lines.append("| " + " | ".join(str(h) for h in header) + " |")
+        lines.append("|" + " --- |" * len(header))
+        for r in rows:
+            lines.append("| " + " | ".join(str(x) for x in r) + " |")
+        lines.append("")
+    with open(md_path, "w") as fh:
+        fh.write("\n".join(lines))
+    print(f"Saved: {md_path}")

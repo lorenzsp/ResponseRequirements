@@ -53,15 +53,17 @@ The unified comparison and [MismatchJaxGB.ipynb](MismatchJaxGB.ipynb) are separa
 
 ## Reproducing the paper figures
 
-From the repository root:
+Activate the environment first (see [Installation and data](#installation-and-data)), then from the repository root:
 
 ```bash
+conda activate resp
 bash make_paper_plots.sh                  # regenerate all paper_plots/*.png
 bash make_paper_plots.sh --skip-compute   # skip the SEGWO computation step
 NB_TIMEOUT=7200 bash make_paper_plots.sh  # per-notebook timeout in seconds (default 3600)
+PY=/path/to/env/bin/python bash make_paper_plots.sh   # or point at another env explicitly
 ```
 
-[make_paper_plots.sh](make_paper_plots.sh) executes the notebooks below in order with `jupyter nbconvert --execute --inplace` (kernel working directory = the notebook's own directory, so relative paths resolve correctly). If the SEGWO `results.h5` files are missing it first runs [run_segwo_analysis.sh](run_segwo_analysis.sh); pass `--skip-compute` to assume they exist. At the end it verifies that every figure written with `savefig` has both a `.png` and a `.md` companion in `paper_plots/` and fails otherwise.
+[make_paper_plots.sh](make_paper_plots.sh) runs the notebooks with the **active** Python environment (resolved from `PATH`, overridable via `PY=`) using `python -m nbconvert --execute --inplace`, and first checks that the environment has all required modules — if you see `Missing modules in the active environment`, activate the right conda env. The kernel working directory is the notebook's own directory, so relative paths resolve correctly. If the SEGWO `results.h5` files are missing it first runs [run_segwo_analysis.sh](run_segwo_analysis.sh); pass `--skip-compute` to assume they exist. At the end it verifies that every figure written with `savefig` has both a `.png` and a `.md` companion in `paper_plots/` and fails otherwise.
 
 | Figure in `paper_plots/` | Produced by |
 | --- | --- |
@@ -81,7 +83,7 @@ The two orbit figures used by the paper (`lisa_orbit.png`, `toy_orbit.png`) are 
 
 ## Relation to the accompanying paper
 
-The accompanying paper (see [Citation](#citation)) is maintained separately at `NewDocs/Papers/ResponseRequirementsPaper/` (`main.tex`). Its `paper_plots/` directory is populated from this repository. Mapping of paper figures to sections and to the code here:
+The accompanying paper is maintained separately at [Citation](#citation). Its `paper_plots/` directory is populated from this repository. Mapping of paper figures to sections and to the code here:
 
 | Paper figure (`main.tex` label) | File in paper's `paper_plots/` | Paper section | Repo source |
 | --- | --- | --- | --- |
