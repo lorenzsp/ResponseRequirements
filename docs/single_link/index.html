@@ -59,7 +59,7 @@ function draw(){
  if(m==6){const we=1-kbj-nbi+2*nbj,wr=1-kbi+nbj;
   [['weight of h(τe), emission',we,'em',90],['weight of h(τr), reception',wr,'rc',210]].forEach(([t,w,c,y])=>{g.fillStyle=col[c];g.fillRect(80,y,w*300,34);txt(t+' = '+w.toFixed(3),280,y-10,c)});
   line(380,60,380,270,'mute',1,[4,4]);txt('1 (no motion)',380,290,'mute');txt('difference (k − n)·Δβ = '+(we-wr).toFixed(3),380,340,'gw');return}
- const p=(T%6)/6,h=Math.sin(3.97*T),he=Math.sin(3.97*T-2.5),hb=Math.sin(3.97*T-1.25),q=m?((T/6)%1)-.5:0;
+ const p=(T%6)/6,h=Math.sin(3.97*T),dP=2*(1-dot2(k,n)),he=Math.sin(3.97*T-dP),hb=Math.sin(3.97*T-dP/2)*(dP>1e-6?Math.sin(dP/2)/(dP/2):1),q=m?((T/6)%1)-.5:0;
  g.save();g.beginPath();g.rect(0,0,760,380);g.clip();g.globalAlpha=.22;
  const kk=flip(k),f=[-kk[1],kk[0]];
  for(let d=-475+(T*60)%95;d<475;d+=95){const P=add([380,190],kk,d),A=add(P,f,500),B=add(P,f,-500);line(A[0],A[1],B[0],B[1],'gw',8)}
