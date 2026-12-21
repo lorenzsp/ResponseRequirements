@@ -1,0 +1,96 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inside a LISA single link</title>
+<meta name="claude:search" content="Animated explainer of the terms in the LISA single-link gravitational-wave response. Pick a term, orient the vectors and watch its physical origin, or vary spacecraft velocities to see why emitter and receiver enter differently.">
+<style>
+:root{--bg:#f5f7fb;--fg:#17213a;--mute:#5b6785;--em:#b4541e;--rc:#1d6fa5;--gw:#7a5cc4;--line:#cfd6e6;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1630;--fg:#e7ecf8;--mute:#9aa6c6;--em:#f0975c;--rc:#62bdf0;--gw:#b39cf2;--line:#2b375c;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1630;--fg:#e7ecf8;--mute:#9aa6c6;--em:#f0975c;--rc:#62bdf0;--gw:#b39cf2;--line:#2b375c;color-scheme:dark}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
+main{max-width:760px;margin:auto;padding:20px 16px}
+h1{font-size:1.5rem;margin:0 0 12px}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-size:.9rem;background:none;color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:4px 10px;cursor:pointer}
+button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+canvas{width:100%;aspect-ratio:760/470;border-bottom:1px solid var(--line);margin-top:10px}
+#eq{font-style:italic;overflow-x:auto;white-space:nowrap;color:var(--gw)}
+label{display:block;font-size:.9rem}input{width:100%}
+small{color:var(--mute)}
+</style>
+<main>
+<h1>Inside a LISA single link</h1>
+<nav></nav>
+<canvas width="760" height="470" role="img" aria-label="Animated spacecraft, photon and gravitational wave"></canvas>
+<p id="eq"></p><p id="tx"></p><p id="sh"><b></b></p>
+<div id="ctl"><label>Wave <b>k</b> direction <output></output><input id="ak" type="range" min="-180" max="180" value="-20"></label><label>Arm <b>n</b> (j to i) direction <output></output><input id="an" type="range" min="-180" max="180" value="20"></label><label>Receiver <b>β</b><sub>i</sub> direction <output></output><input id="ai" type="range" min="-180" max="180" value="115"></label><label>Emitter <b>β</b><sub>j</sub> direction <output></output><input id="aj" type="range" min="-180" max="180" value="-105"></label></div>
+<p><small>Vectors lie in the plane of the screen; only the + polarisation is shown. Velocities, strain and deflection are hugely exaggerated. The bottom waves show only the shift this term causes, scaled separately per scene. The split into terms depends on the gauge (TT here); only the sum is measured.</small></p>
+</main>
+<script>
+const S=[
+['Stationary','y = −C [h(τr) − h(τe)]','Both spacecraft are at rest (in TT coordinates the wave does not move them). The wave changes the light travel time, and the frequency shift is minus its rate of change. For a plane wave this depends only on the strain at the departure and arrival events.'],
+['Redshift','y = C [β_i·k h(τr) − β_j·k h(τe)]','A spacecraft moves with velocity β. If β has a component along k (k·β > 0), the spacecraft moves in the same direction as the wavefronts, so the wave phase it sees advances more slowly: dτ/dt = 1 − k·β. If k·β < 0 it advances faster, and motion perpendicular to k has no effect. This Doppler factor of the gravitational wave multiplies the strain at each end. It is not the ordinary Doppler shift of the laser, and it vanishes when h = 0.'],
+['Point-ahead 1','y = −C β_j·n [h(τr) − h(τe)]','The wave lengthens or shortens the light time. To arrive at the same t, the photon must then leave earlier or later, when the moving emitter was slightly elsewhere. This rescales the wave-induced delay by (1 + n·β_j). The dashed circle marks the emitter position without the wave.'],
+['Point-ahead 2','y = −C Δβ·n h(τe)','The arm is changing length, so evenly spaced arrivals correspond to unevenly stretched departures: the emission time runs at 1 − n·Δβ. This rescales only the emission-end strain.'],
+['Deflection','y = −Δβ · δn','The wave tilts the photon direction by an amount of order h, set by the strain averaged along the path. The relative velocity Δβ is then projected onto a slightly different direction, which changes the Doppler shift. Equivalently, the arm rotates and so changes how it couples to the wave.'],
+['Spacecraft motion','y = ζ(n,β_i) h(τr) − ζ(n,β_j) h(τe)','In TT coordinates a free test mass at rest stays at rest, but a moving one has its coordinate velocity perturbed, δβ = −h·β, using the strain where and when it is. This enters the Doppler shift at both ends. It is a gauge-dependent piece of the total.'],
+['Why asymmetric?','',"Boundary terms: y = C (1 + n·β_j) [dτe/dt h(τe) − dτr/dt h(τr)], to first order in β, with dτr/dt = 1 − k·β_i and dτe/dt = 1 − k·β_j − n·Δβ. The point-ahead factor uses only the emitter, and only the emission time depends on how fast the arm stretches, because we label everything by reception time t. The weights differ by (k − n)·Δβ: set the two velocities equal, or k along n, and they match."]];
+const c=document.querySelector('canvas'),g=c.getContext('2d'),nav=document.querySelector('nav'),$=i=>document.getElementById(i);
+let m=0,col={},T=0,run=!matchMedia('(prefers-reduced-motion:reduce)').matches;
+S.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s[0];b.onclick=()=>pick(i);nav.append(b)});
+const pb=document.createElement('button');pb.textContent=run?'Pause':'Play';pb.onclick=()=>{run=!run;pb.textContent=run?'Pause':'Play'};nav.append(pb);
+const SH=['how much does the strain differ between the two ends of the link? This is all there is if the spacecraft do not move.','how fast does each spacecraft run through the GW phase? It depends on k·β_i and k·β_j.','how much extra delay does the GW cause because the emitter moves? It depends on n·β_j.','how fast does the emission time move because the arm is stretching? It depends on n·Δβ, so it vanishes if both spacecraft move together.','how much does the GW tilt the photon, changing how the relative velocity projects onto it? It depends on the transverse part of Δβ.','how much does the GW change each spacecraft’s own velocity? It depends on h·β at each end.'];
+function pick(i){m=i;T=0;[...nav.children].slice(0,7).forEach((b,k)=>b.setAttribute('aria-pressed',k==i));$('eq').textContent=S[i][1];$('tx').textContent=S[i][2];$('sh').textContent=SH[i]?'In short: '+SH[i]:'';}
+function line(x,y,X,Y,k,w=2,d=[]){g.strokeStyle=col[k];g.lineWidth=w;g.setLineDash(d);g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();g.setLineDash([])}
+function arrow(x,y,X,Y,k){line(x,y,X,Y,k,3);const a=Math.atan2(Y-y,X-x);for(const s of[-.5,.5])line(X,Y,X-9*Math.cos(a+s),Y-9*Math.sin(a+s),k,3)}
+function txt(s,x,y,k='fg'){g.fillStyle=col[k];g.font='16px Georgia';g.textAlign='center';g.fillText(s,x,y)}
+function dot(x,y,k,r=13){g.fillStyle=col[k];g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+function vec(id){const a=$(id).value*Math.PI/180;$(id).previousElementSibling.textContent=$(id).value+'°';return[Math.cos(a),Math.sin(a)]}
+const dot2=(a,b)=>a[0]*b[0]+a[1]*b[1],add=(a,b,s)=>[a[0]+s*b[0],a[1]+s*b[1]];
+const X=v=>v[0],Y=v=>v[1],flip=v=>[v[0],-v[1]];
+function vecArrow(P,v,len,k){const Q=add(P,flip(v),len);arrow(X(P),Y(P),X(Q),Y(Q),k)}
+function draw(){
+ const cs=getComputedStyle(document.documentElement);for(const k of['fg','mute','em','rc','gw','line','bg'])col[k]=cs.getPropertyValue('--'+k).trim();
+ g.clearRect(0,0,760,470);
+ const k=vec('ak'),n=vec('an'),ei=vec('ai'),ej=vec('aj');
+ const u=[-k[1],k[0]],perp=[-n[1],n[0]],bi=[.3*ei[0],.3*ei[1]],bj=[.3*ej[0],.3*ej[1]],db=add(bi,bj,-1);
+ const C=(1+dot2(k,n))/2,un=dot2(u,n),kbi=dot2(k,bi),kbj=dot2(k,bj),nbi=dot2(n,bi),nbj=dot2(n,bj);
+ if(m==6){const we=1-kbj-nbi+2*nbj,wr=1-kbi+nbj;
+  [['weight of h(τe), emission',we,'em',90],['weight of h(τr), reception',wr,'rc',210]].forEach(([t,w,c,y])=>{g.fillStyle=col[c];g.fillRect(80,y,w*300,34);txt(t+' = '+w.toFixed(3),280,y-10,c)});
+  line(380,60,380,270,'mute',1,[4,4]);txt('1 (no motion)',380,290,'mute');txt('difference (k − n)·Δβ = '+(we-wr).toFixed(3),380,340,'gw');return}
+ const p=(T%6)/6,h=Math.sin(3.97*T),he=Math.sin(3.97*T-2.5),hb=Math.sin(3.97*T-1.25),q=m?((T/6)%1)-.5:0;
+ g.save();g.beginPath();g.rect(0,0,760,380);g.clip();g.globalAlpha=.22;
+ const kk=flip(k),f=[-kk[1],kk[0]];
+ for(let d=-475+(T*60)%95;d<475;d+=95){const P=add([380,190],kk,d),A=add(P,f,500),B=add(P,f,-500);line(A[0],A[1],B[0],B[1],'gw',8)}
+ g.restore();g.globalAlpha=1;
+ vecArrow([70,70],k,50,'gw');txt('k',...add([70,70],flip(k),66),'gw');
+ let J=add([380,190],flip(n),-130),I=add([380,190],flip(n),130);
+ J=add(J,flip(bj),q*120);I=add(I,flip(bi),q*120);
+ const J0=J;if(m==2)J=add(J,flip(ej),35*he);
+ const bend=m==4?-45*hb*un:0,M=add([(J[0]+I[0])/2,(J[1]+I[1])/2],flip(perp),2*bend);
+ g.strokeStyle=col.mute;g.lineWidth=2;g.beginPath();g.moveTo(...J);g.quadraticCurveTo(...M,...I);g.stroke();
+ const r=1-p;dot(r*r*J[0]+2*p*r*M[0]+p*p*I[0],r*r*J[1]+2*p*r*M[1]+p*p*I[1],'fg',6);
+ if(m==2){g.strokeStyle=col.em;g.setLineDash([4,4]);g.beginPath();g.arc(...J0,13,0,7);g.stroke();g.setLineDash([])}
+ dot(...J,'em');dot(...I,'rc');txt('j',J[0],J[1]+32,'em');txt('i',I[0],I[1]-22,'rc');
+ vecArrow([690,70],n,50,'fg');txt('n',...add([690,70],flip(n),66));
+ if(m){vecArrow(I,ei,65,'rc');txt('β_i',...add(I,flip(ei),85),'rc');vecArrow(J,ej,65,'em');txt('β_j',...add(J,flip(ej),85),'em')}
+ let y,info;
+ if(m==0){y=-.5*C*2*(h-he)/2;info='h at departure '+he.toFixed(2)+', at arrival '+h.toFixed(2)}
+ if(m==1){y=C*(kbi*h-kbj*he)*2;info='phase rates: receiver '+(1-kbi).toFixed(2)+', emitter '+(1-kbj).toFixed(2)}
+ if(m==2){y=-C*nbj*(h-he)*2;info='n·β_j = '+nbj.toFixed(2)}
+ if(m==3){y=-C*dot2(n,db)*he*2;info='departures for arrivals 1 s apart: '+(1-dot2(n,db)).toFixed(2)+' s'}
+ if(m==4){y=dot2(db,perp)*hb*un;info='transverse Δβ = '+dot2(db,perp).toFixed(2);
+  const t=add(I,M,-1),l=Math.hypot(...t),d=[t[0]/l,t[1]/l];arrow(...add(I,d,-80),...add(I,d,-18),'gw')}
+ if(m==5){y=un*(dot2(u,bi)*h-dot2(u,bj)*he)*2;info='violet: β + δβ';
+  [[I,bi,h],[J,bj,he]].forEach(([P,b,H])=>vecArrow(P,add(b,u,-H*dot2(u,b)),65/.3,'gw'))}
+ txt(info,380,372,'gw');shift(Math.max(-1,Math.min(1,y)));
+}
+function shift(y){
+ [[405,30,col.mute],[445,30*(1-.5*y),y>0?'#2f7de1':'#e0453a']].forEach(([Y,l,k])=>{g.strokeStyle=k;g.lineWidth=3;g.beginPath();for(let x=170;x<=600;x+=2)g.lineTo(x,Y+11*Math.sin(2*Math.PI*x/l-8*T));g.stroke()});
+ txt('emitted light',90,410,'mute');txt('received now',90,450);
+ txt(y>.05?'blueshifted':y<-.05?'redshifted':'≈ no shift',680,450);
+}
+let last=0;function loop(t){if(run)T+=Math.min(.05,(t-last)/1000);last=t;draw();requestAnimationFrame(loop)}
+pick(0);requestAnimationFrame(loop);
+</script>
