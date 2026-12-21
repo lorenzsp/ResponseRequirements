@@ -8,6 +8,12 @@ This repository contains tools for studying how spacecraft orbit uncertainties a
 
 The arXiv version of the [accompanying paper](#citation) contains an error in the velocity-response expressions. See [ResponseApprox.ipynb](ResponseApprox.ipynb) and the response implementations in this repository for the revised expressions, and [the boosted-response paper](https://arxiv.org/abs/2509.10038) for the underlying derivation.
 
+## Single-link response, visualised
+
+[Open the interactive animation](https://lorenzsp.github.io/ResponseRequirements/single_link/):
+the physical origin of each term, with adjustable k, n, β_i and β_j.
+
+
 ## Installation and data
 
 For example, create a Python environment and install the main dependencies:
