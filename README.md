@@ -11,9 +11,7 @@ The arXiv version of the [accompanying paper](#citation) contains an error in th
 ## Single-link response, visualised
 
 [Open the interactive animation](https://lorenzsp.github.io/ResponseRequirements/single_link/):
-the physical origin of each term, with adjustable k, n, β_i and β_j.
-
-[![Single-link animation](docs/single_link/preview.gif)](https://lorenzsp.github.io/ResponseRequirements/single_link/)
+the physical origin of each term of the response. The animation was created with Claude using the equations in the paper.
 
 ## Installation and data
 
