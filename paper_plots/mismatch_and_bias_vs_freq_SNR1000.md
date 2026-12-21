@@ -2,7 +2,7 @@
 
 Mismatch at true vs best-fit parameters, and |bias|/sigma per plotted parameter, at each swept frequency.
 
-| f0 [Hz] | Mismatch true | Mismatch best-fit | |bias|/sigma $f_0$ | |bias|/sigma $\dot{f}_0$ | |bias|/sigma $A$ | |bias|/sigma $\beta_{\rm sky}$ | |bias|/sigma $\lambda$ | |bias|/sigma $\psi$ | |bias|/sigma $\iota$ | |bias|/sigma $\phi_0$ |
+| f0 [Hz] | Mismatch true | Mismatch best-fit | |bias|/sigma $f_0$ | |bias|/sigma $\dot{f}$ | |bias|/sigma $A$ | |bias|/sigma $\beta_{\rm sky}$ | |bias|/sigma $\lambda$ | |bias|/sigma $\psi$ | |bias|/sigma $\iota$ | |bias|/sigma $\phi_0$ |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1.0000e-04 | 7.455e-09 | 1.481e-09 | 7.342e-05 | 0.000e+00 | 3.070e-04 | 7.420e-04 | 6.758e-03 | 1.617e-02 | 7.845e-05 | 3.754e-04 |
 | 2.7826e-04 | 8.668e-09 | 2.692e-09 | 1.282e-04 | 7.863e-11 | 2.953e-04 | 1.148e-03 | 2.342e-03 | 1.773e-02 | 1.375e-04 | 4.650e-04 |
